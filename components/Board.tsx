@@ -37,7 +37,7 @@ export default function Board() {
         const supabase = getSupabaseBrowserClient();
         const { data, error } = await supabase
           .from("memos")
-          .select("id,title,content,created_at")
+          .select("id,title,content,color,position,created_at,updated_at")
           .order("created_at", { ascending: false });
 
         if (error) throw error;
@@ -63,7 +63,7 @@ export default function Board() {
       const supabase = getSupabaseBrowserClient();
       void supabase
         .from("memos")
-        .select("id,title,content,created_at")
+        .select("id,title,content,color,position,created_at,updated_at")
         .order("created_at", { ascending: false })
         .then(({ data, error }) => {
           if (!active) return;
@@ -180,7 +180,7 @@ export default function Board() {
       </main>
 
       <footer className="px-4 pb-6 text-center text-xs text-slate-400">
-        00000
+        MINDLET
       </footer>
 
       <FloatingActionButton onClick={() => setFormOpen(true)} />

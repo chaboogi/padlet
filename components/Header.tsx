@@ -26,7 +26,7 @@ export default function Header({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold tracking-[0.22em] text-sky-600">
-              INSTANT BOARD
+              MINDLET
             </span>
             {isAdmin && (
               <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700">
@@ -36,10 +36,10 @@ export default function Header({
           </div>
           <div className="mt-0.5 flex items-baseline gap-2">
             <h1 className="truncate text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">
-              000
+              MINDLET
             </h1>
             <p className="hidden text-sm text-slate-500 md:block">
-              00000
+              Private note board
             </p>
           </div>
         </div>

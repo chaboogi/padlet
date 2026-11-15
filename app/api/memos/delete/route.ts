@@ -16,9 +16,9 @@ export async function POST(request: Request) {
 
     const supabase = getSupabaseAdmin();
     const { data: memo, error: readError } = await supabase
-      .from("memos")
-      .select("id,password_hash")
-      .eq("id", body.id)
+      .from("memo_credentials")
+      .select("password_hash")
+      .eq("memo_id", body.id)
       .maybeSingle();
 
     if (readError) throw readError;
@@ -38,8 +38,8 @@ export async function POST(request: Request) {
       .from("memos")
       .delete()
       .eq("id", body.id);
-    if (deleteError) throw deleteError;
 
+    if (deleteError) throw deleteError;
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("POST /api/memos/delete", error);

@@ -52,7 +52,8 @@ export default function MemoCard({
   return (
     <>
       <article
-        className={`relative break-inside-avoid rounded-xl border border-sky-300 bg-slate-50 p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+        style={{ backgroundColor: memo.color || "#fef3c7" }}
+        className={`relative break-inside-avoid rounded-xl border border-slate-200 p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${
           index % 3 === 0
             ? "rotate-[-0.25deg]"
             : index % 3 === 1

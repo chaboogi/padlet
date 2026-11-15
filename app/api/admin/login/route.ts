@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, createAdminSessionToken } from "@/lib/adminSession";
+import { ADMIN_COOKIE, createAdminSessionToken, isSameSiteOrigin } from "@/lib/adminSession";
 import { verifyPassword } from "@/lib/password";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (!isSameSiteOrigin(request)) {
+    return NextResponse.json({ error: "허용되지 않은 요청입니다." }, { status: 403 });
+  }
+
   try {
     const body = await request.json();
     const adminHash = process.env.ADMIN_PASSWORD_HASH;

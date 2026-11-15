@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/adminSession";
+import { isAdminRequest, isSameSiteOrigin } from "@/lib/adminSession";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export const runtime = "nodejs";
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (!isSameSiteOrigin(request)) {
+    return NextResponse.json({ error: "허용되지 않은 요청입니다." }, { status: 403 });
+  }
+
   if (!(await isAdminRequest())) {
     return NextResponse.json({ error: "관리자 인증이 필요합니다." }, { status: 401 });
   }

@@ -77,10 +77,10 @@ export default function MemoFormModal({
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-[0.18em] text-sky-600">
-              NEW 000
+              MINDLET
             </p>
             <h2 id="memo-form-title" className="mt-1 text-xl font-semibold">
-              생각 붙이기
+              새 메모
             </h2>
           </div>
           <button
@@ -155,7 +155,7 @@ export default function MemoFormModal({
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600 disabled:cursor-wait disabled:opacity-60"
             >
               {submitting && <LoaderCircle className="h-4 w-4 animate-spin" />}
-              메모 붙이기
+              메모 추가
             </button>
           </div>
         </form>
