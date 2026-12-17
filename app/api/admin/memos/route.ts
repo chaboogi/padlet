@@ -1,28 +1,16 @@
-import { NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/adminSession";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { adminDeleteAll, adminListMemos } from "@/lib/memoActions";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-export async function DELETE() {
-  if (!(await isAdminRequest())) {
-    return NextResponse.json({ error: "관리자 인증이 필요합니다." }, { status: 401 });
-  }
-
-  try {
-    const { error } = await getSupabaseAdmin().from("memos").delete().not("id", "is", null);
-    if (error) throw error;
-
-    return NextResponse.json({ ok: true });
-  } catch (error) {
-    console.error("DELETE /api/admin/memos", error);
-    return NextResponse.json(
-      { error: "전체 메모를 삭제하지 못했습니다." },
-      { status: 500 },
-    );
-  }
+export async function GET() {
+  return adminListMemos();
 }
 
-export async function POST() {
-  return DELETE();
+export async function DELETE(request: Request) {
+  return adminDeleteAll(request);
+}
+
+export async function POST(request: Request) {
+  return adminDeleteAll(request);
 }

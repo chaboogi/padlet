@@ -1,47 +1,57 @@
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, createAdminSessionToken, isSameSiteOrigin } from "@/lib/adminSession";
+import {
+  ADMIN_COOKIE,
+  ADMIN_SESSION_SECONDS,
+  adminCookieOptions,
+  createAdminSession,
+} from "@/lib/adminSession";
 import { verifyPassword } from "@/lib/password";
+import {
+  LIMITS,
+  checkOrigin,
+  errorResponse,
+  getClientIp,
+  hitLimit,
+  isBlocked,
+  rateLimited,
+  readJson,
+} from "@/lib/security";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  if (!isSameSiteOrigin(request)) {
-    return NextResponse.json({ error: "허용되지 않은 요청입니다." }, { status: 403 });
-  }
+  const originError = checkOrigin(request);
+  if (originError) return originError;
 
   try {
-    const body = await request.json();
+    const ip = getClientIp(request);
+    if (!ip) return errorResponse("허용되지 않은 요청입니다.", 403);
+
+    const failLimit = LIMITS.adminFail(ip);
+    if (await isBlocked(failLimit)) return rateLimited();
+
+    const body = await readJson(request);
+    if (!body || typeof body.password !== "string" || body.password.length > 200) {
+      return errorResponse("잘못된 요청입니다.", 400);
+    }
+
     const adminHash = process.env.ADMIN_PASSWORD_HASH;
-
-    if (!adminHash || typeof body.password !== "string") {
-      return NextResponse.json(
-        { error: "관리자 설정을 확인해 주세요." },
-        { status: 500 },
-      );
+    if (!adminHash) {
+      console.error("ADMIN_PASSWORD_HASH 환경 변수가 설정되지 않았습니다.");
+      return errorResponse("관리자 설정을 확인해 주세요.", 500);
     }
 
-    const matches = await verifyPassword(body.password, adminHash);
-    if (!matches) {
-      return NextResponse.json(
-        { error: "관리자 비밀번호가 일치하지 않습니다." },
-        { status: 401 },
-      );
+    if (!(await verifyPassword(body.password, adminHash))) {
+      await hitLimit(failLimit);
+      return errorResponse("관리자 비밀번호가 일치하지 않습니다.", 401);
     }
 
+    const token = await createAdminSession();
     const response = NextResponse.json({ ok: true });
-    response.cookies.set(ADMIN_COOKIE, createAdminSessionToken(), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: "/",
-      maxAge: 60 * 60 * 8,
-    });
+    response.cookies.set(ADMIN_COOKIE, token, adminCookieOptions(ADMIN_SESSION_SECONDS));
     return response;
   } catch (error) {
     console.error("POST /api/admin/login", error);
-    return NextResponse.json(
-      { error: "관리자 로그인에 실패했습니다." },
-      { status: 500 },
-    );
+    return errorResponse("관리자 로그인에 실패했습니다.", 500);
   }
 }

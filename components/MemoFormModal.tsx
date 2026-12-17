@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LoaderCircle, X } from "lucide-react";
+import { useModal } from "./useModal";
 
 export default function MemoFormModal({
   open,
@@ -17,6 +18,9 @@ export default function MemoFormModal({
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useModal(open, dialogRef, () => closeAndReset());
 
   if (!open) return null;
 
@@ -69,6 +73,7 @@ export default function MemoFormModal({
       }}
     >
       <div
+        ref={dialogRef}
         className="w-full rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:max-w-lg sm:rounded-2xl sm:p-6"
         role="dialog"
         aria-modal="true"

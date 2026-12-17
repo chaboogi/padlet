@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LoaderCircle, MoreHorizontal, Trash2, X } from "lucide-react";
 import type { Memo } from "@/lib/types";
+import { useModal } from "./useModal";
 
 export default function MemoCard({
   memo,
@@ -20,6 +21,9 @@ export default function MemoCard({
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useModal(deleteOpen, dialogRef, () => setDeleteOpen(false));
 
   async function removeMemo() {
     if (!isAdmin && !/^\d{4}$/.test(password)) {
@@ -71,6 +75,8 @@ export default function MemoCard({
               onClick={() => setMenuOpen((value) => !value)}
               className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white hover:text-slate-700"
               aria-label="메모 메뉴"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
             >
               <MoreHorizontal className="h-5 w-5" />
             </button>
@@ -108,13 +114,19 @@ export default function MemoCard({
 
       {deleteOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/25 p-4 backdrop-blur-[2px]">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`delete-title-${memo.id}`}
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold tracking-[0.16em] text-rose-600">
                   DELETE
                 </p>
-                <h3 className="mt-1 text-lg font-semibold">
+                <h3 id={`delete-title-${memo.id}`} className="mt-1 text-lg font-semibold">
                   {isAdmin ? "메모를 강제로 삭제할까요?" : "메모를 삭제할까요?"}
                 </h3>
               </div>

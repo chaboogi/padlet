@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { LoaderCircle, LogOut, ShieldCheck, Trash2, X } from "lucide-react";
+import { useModal } from "./useModal";
 
 export default function AdminPanel({
   open,
@@ -20,6 +21,9 @@ export default function AdminPanel({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useModal(open, dialogRef, onClose);
 
   if (!open) return null;
 
@@ -67,13 +71,19 @@ export default function AdminPanel({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/25 backdrop-blur-[2px]">
-      <div className="h-full w-full max-w-md border-l border-slate-200 bg-white p-5 shadow-2xl sm:p-6">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-panel-title"
+        className="h-full w-full max-w-md border-l border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
+      >
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-[0.18em] text-sky-600">
               MINDLET ADMIN
             </p>
-            <h2 className="mt-1 text-xl font-semibold">관리자 패널</h2>
+            <h2 id="admin-panel-title" className="mt-1 text-xl font-semibold">관리자 패널</h2>
           </div>
           <button
             type="button"

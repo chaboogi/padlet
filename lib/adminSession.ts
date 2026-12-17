@@ -1,49 +1,66 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import "server-only";
+
+import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { hmac } from "@/lib/security";
 
 export const ADMIN_COOKIE = "mindlet_admin";
-const SESSION_VALUE = "mindlet-admin-v1";
+export const ADMIN_SESSION_SECONDS = 60 * 60 * 8;
 
-function signingSecret() {
-  const secret =
-    process.env.ADMIN_SESSION_SECRET ?? process.env.ADMIN_PASSWORD_HASH;
-  if (!secret) throw new Error("관리자 세션 환경 변수가 설정되지 않았습니다.");
-  return secret;
+export function adminCookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict" as const,
+    path: "/",
+    maxAge,
+  };
 }
 
-function signature() {
-  return createHmac("sha256", signingSecret())
-    .update(SESSION_VALUE)
-    .digest("hex");
+/** 무작위 토큰을 만들고, DB에는 HMAC 검증값과 만료시간만 저장한다. */
+export async function createAdminSession() {
+  const token = randomBytes(32).toString("base64url");
+  const supabase = getSupabaseAdmin();
+
+  await supabase
+    .from("admin_sessions")
+    .delete()
+    .lt("expires_at", new Date().toISOString());
+
+  const { error } = await supabase.from("admin_sessions").insert({
+    token_hash: hmac(token),
+    expires_at: new Date(Date.now() + ADMIN_SESSION_SECONDS * 1000).toISOString(),
+  });
+  if (error) throw error;
+  return token;
 }
 
-export function createAdminSessionToken() {
-  return `${SESSION_VALUE}.${signature()}`;
-}
-
-export function isSameSiteOrigin(request: Request) {
-  const allowedOrigin =
-    process.env.NEXT_PUBLIC_APP_URL ??
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    "http://localhost:3000";
-  const originHeader = request.headers.get("origin") ?? request.headers.get("referer");
-
-  if (!originHeader) return true;
-
+export async function isAdminRequest() {
   try {
-    return new URL(originHeader).origin === new URL(allowedOrigin).origin;
-  } catch {
+    const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+    if (!token || token.length > 128) return false;
+
+    const { data, error } = await getSupabaseAdmin()
+      .from("admin_sessions")
+      .select("token_hash")
+      .eq("token_hash", hmac(token))
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (error) throw error;
+    return Boolean(data);
+  } catch (error) {
+    console.error("admin session check failed", error);
     return false;
   }
 }
 
-export async function isAdminRequest() {
+export async function revokeAdminSession() {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
-  if (!token) return false;
-
-  const expected = createAdminSessionToken();
-  const left = Buffer.from(token);
-  const right = Buffer.from(expected);
-
-  return left.length === right.length && timingSafeEqual(left, right);
+  if (!token || token.length > 128) return;
+  const { error } = await getSupabaseAdmin()
+    .from("admin_sessions")
+    .delete()
+    .eq("token_hash", hmac(token));
+  if (error) throw error;
 }

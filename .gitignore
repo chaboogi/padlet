@@ -30,9 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (.env.example만 버전 관리)
 .env*
-!.env.local.example
+!.env.example
 
 # vercel
 .vercel
